@@ -1,7 +1,8 @@
 # Front Night preview on Android 17
 
-Switching from rear Night to the front camera can leave a black preview.
-Use ordinary Photo for selfies with the current downloads.
+[Camera alpha9 for Native28](https://github.com/wjdob/lineageos-realmegt2pro/blob/lineage-24.0/INSTALL.md#optional-realme-apps) fixes the black preview
+when switching from rear Night to the front camera. Camera and Photos
+share the same SDK. If both alpha6 apps are installed, use the combined ZIP.
 
 The [Camera SDK change](tools/prepare_front_night37.py) selects Realme's
 four-stream Night profile for the main front camera. It also clears the
@@ -10,9 +11,9 @@ its normal buffer checks.
 
 On Native28, Android rejected the five-stream setup with a zero buffer
 count. With the change, all four streams had eight buffers each. The front
-preview worked and one photo saved, opened from the thumbnail and showed
-normal colours. This was a temporary test on 19 December 2026. Repeated
-switching and low-light detail still need comparison.
+preview worked repeatedly after installation, including after reopening
+Camera. A selfie saved and opened from the thumbnail with normal colours.
+Low-light detail still needs comparison.
 
 If setup fails, [Open Photo](tools/front_night37/PhotoReturn.java) offers
 a return to rear Photo when Camera is visible and the phone is unlocked.
@@ -44,6 +45,8 @@ sha256sum "$out/result/night-pair.jar"
 ```
 
 The tested JAR has SHA-256 `caefb897200be55015591bcc3c04f49a9a37cd73aee4dbac27b78346192e9ecd`.
-Camera and Photos share it. Keep the JAR on the build host until matching
-recovery packages are available. Installing it by hand would leave both
-apps' file checks and OTA backup scripts out of sync.
+
+To check the SDK in either standalone alpha9 installer, run
+`unzip -p "$zip" payload/product/framework/realme-camera-unit-sdk.jar | sha256sum`
+with `zip` set to the downloaded file. Install the whole ZIP so the shared
+files and OTA backup scripts stay in sync.

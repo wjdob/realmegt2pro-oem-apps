@@ -10,9 +10,9 @@ Clock alpha5 installs as a normal APK and has basic Android 17 test coverage.
 
 These apps are optional. The base ROM and Google apps are installed separately.
 
-[Front Night preview fix](FRONT_NIGHT.md) · A temporary test on Native28
-restored the selfie preview and saved a photo with normal colours. The
-current downloads still use the earlier Camera SDK.
+[Camera and Photos alpha9](https://github.com/wjdob/lineageos-realmegt2pro/blob/lineage-24.0/INSTALL.md#optional-realme-apps) for Native28 fix the
+[front Night freeze](FRONT_NIGHT.md). Use the combined upgrade if both
+alpha6 apps are installed.
 
 [Formats candidate](FORMATS.md): HEVC settings and compatible sharing of 10-bit
 HEIC photos. Camera/Photos alpha6 also fixes the Lens button. Format tests and

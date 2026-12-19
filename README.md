@@ -10,6 +10,10 @@ Clock alpha5 installs as a normal APK and has basic Android 17 test coverage.
 
 These apps are optional. The base ROM and Google apps are installed separately.
 
+[Front Night preview fix](FRONT_NIGHT.md) · A temporary test on Native28
+restored the selfie preview and saved a photo with normal colours. The
+current downloads still use the earlier Camera SDK.
+
 [Formats candidate](FORMATS.md): HEVC settings and compatible sharing of 10-bit
 HEIC photos. Camera/Photos alpha6 also fixes the Lens button. Format tests and
 the integrated Lens-button checks pass on the Android 17 development phone.

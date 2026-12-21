@@ -10,9 +10,10 @@ Clock alpha5 installs as a normal APK and has basic Android 17 test coverage.
 
 These apps are optional. The base ROM and Google apps are installed separately.
 
-[Camera and Photos alpha9](https://github.com/wjdob/lineageos-realmegt2pro/blob/lineage-24.0/INSTALL.md#optional-realme-apps) for Native28 fix the
+[Camera and Photos alpha9 R2](https://github.com/wjdob/lineageos-realmegt2pro/blob/lineage-24.0/INSTALL.md#optional-realme-apps) for Native28 fix the
 [front Night freeze](FRONT_NIGHT.md). Use the combined upgrade if both
-alpha6 apps are installed.
+alpha6 apps are installed. R2 updates the installer. Existing alpha9 users
+can keep their apps.
 
 [Formats candidate](FORMATS.md): HEVC settings and compatible sharing of 10-bit
 HEIC photos. Camera/Photos alpha6 also fixes the Lens button. Format tests and
@@ -41,7 +42,7 @@ as evidence of an unlocked bootloader on API 37 with RMX3301 and RED8ACL1
 software. It stops if the reports conflict or if both sources are missing.
 Leave the boot properties unchanged.
 
-To reproduce the unsigned alpha9 revision 2 candidates, use the Native28
+To rebuild the unsigned alpha9 R2 packages, use the Native28
 target files and the seven original alpha9 ZIPs with `SHA256SUMS-alpha9`.
 
 ```sh
@@ -50,8 +51,7 @@ python3 tools/build_recovery_mapper.py --sdk 37 --android-tree "$ANDROID" \
 python3 tools/revise_recovery_mapper37.py "$DOWNLOADS" "$OUT/helper" "$OUT/unsigned"
 ```
 
-The revision updates the recovery packages only. Installed apps and OTA
-backup scripts stay the same. Affected hardware still needs a recovery test.
+[Signed R2 checksums](https://github.com/wjdob/lineageos-realmegt2pro/releases/download/lineage-24.0-rmx3301-native28-20261219/SHA256SUMS-alpha9-r2). Installed apps and OTA backup scripts stay the same. The revised installer passed offline tests. Confirmation on an affected phone is pending.
 
 ## Package inputs and tools
 

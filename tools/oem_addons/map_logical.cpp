@@ -54,13 +54,42 @@ int fail(const char* text) {
     fprintf(stderr, "logical preparation refused: %s\n", text);
     return 1;
 }
+#if defined(__ANDROID_API__) && __ANDROID_API__ == 37
+// The GT2 Pro can report the lock state through verifiedbootstate alone.
+// Check the bootloader's existing reports locally. Never set a property.
+const char* boot_state_error() {
+    constexpr char vbmeta[] = "ro.boot.vbmeta.device_state";
+    constexpr char verified[] = "ro.boot.verifiedbootstate";
+    constexpr char flash[] = "ro.boot.flash.locked";
+    const bool has_vbmeta = __system_property_find(vbmeta) != nullptr;
+    const bool has_verified = __system_property_find(verified) != nullptr;
+    if (has_vbmeta && prop(vbmeta) != "unlocked")
+        return "vbmeta does not report unlocked";
+    if (has_verified && prop(verified) != "orange")
+        return "verified boot state is not orange";
+    if (__system_property_find(flash) && prop(flash) != "0")
+        return "flash lock state is locked or invalid";
+    if (!has_vbmeta) {
+        if (!has_verified) return "missing bootloader state";
+        if (prop("ro.build.version.sdk") != "37" || prop("ro.product.device") != "RED8ACL1")
+            return "unrecognized recovery for verified boot state";
+        puts("GT2 Pro recovery reports unlocked through orange verified boot state");
+    }
+    return nullptr;
+}
+#endif
 }
 int main(int argc, char** argv) {
     if (argc != 2 || strcmp(argv[1], "--prepare-missing")) return fail("unknown operation");
     if (getuid() || prop("ro.bootmode") != "recovery" ||
         prop("ro.product.model") != "RMX3301" || prop("ro.bionic.arch") != "arm64" ||
+#if !defined(__ANDROID_API__) || __ANDROID_API__ != 37
         prop("ro.boot.vbmeta.device_state") != "unlocked" ||
+#endif
         prop("ro.boot.dynamic_partitions") != "true") return fail("recovery identity");
+#if defined(__ANDROID_API__) && __ANDROID_API__ == 37
+    if (const char* reason = boot_state_error()) return fail(reason);
+#endif
     const auto suffix = prop("ro.boot.slot_suffix");
     if ((suffix != "_a" && suffix != "_b") || !idle_vab()) return fail("slot or active/unknown VAB state");
     const std::string super = "/dev/block/by-name/super";

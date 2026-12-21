@@ -31,6 +31,28 @@ python -m unittest discover -s tools/tests -v
 Some tests require additional Android/JDK tools and report a skip when those are
 missing. Phone-test results are listed in the release notes.
 
+## Native28 recovery compatibility
+
+[Issue 26](https://github.com/wjdob/lineageos-realmegt2pro/issues/26)
+affects recovery builds that omit `ro.boot.vbmeta.device_state`. The
+[revised helper](tools/oem_addons/map_logical.cpp) accepts Android's
+[orange boot state](https://source.android.com/docs/security/features/verifiedboot/boot-flow)
+as evidence of an unlocked bootloader on API 37 with RMX3301 and RED8ACL1
+software. It stops if the reports conflict or if both sources are missing.
+Leave the boot properties unchanged.
+
+To reproduce the unsigned alpha9 revision 2 candidates, use the Native28
+target files and the seven original alpha9 ZIPs with `SHA256SUMS-alpha9`.
+
+```sh
+python3 tools/build_recovery_mapper.py --sdk 37 --android-tree "$ANDROID" \
+  --target-files "$TARGET_FILES" --out "$OUT/helper"
+python3 tools/revise_recovery_mapper37.py "$DOWNLOADS" "$OUT/helper" "$OUT/unsigned"
+```
+
+The revision updates the recovery packages only. Installed apps and OTA
+backup scripts stay the same. Affected hardware still needs a recovery test.
+
 ## Package inputs and tools
 
 Builds need matching OEM APKs, native libraries, model files, Android build tools

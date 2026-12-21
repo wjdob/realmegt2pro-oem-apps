@@ -21,7 +21,9 @@ class RecoveryMapperTests(unittest.TestCase):
         cls.work = tempfile.TemporaryDirectory()
         root = Path(cls.work.name)
         (root/'liblp').mkdir(); (root/'sys').mkdir()
-        (root/'sys/system_properties.h').write_text('#define PROP_VALUE_MAX 92\nextern "C" int __system_property_get(const char*, char*);\n')
+        (root/'sys/system_properties.h').write_text(
+            '#define PROP_VALUE_MAX 92\nextern "C" int __system_property_get(const char*, char*);\n'
+            'extern "C" const void* __system_property_find(const char*);\n')
         (root/'liblp/liblp.h').write_text('''#include <memory>
 #include <string>
 #include <vector>
@@ -44,15 +46,29 @@ inline std::string GetPartitionName(const LpMetadataPartition& p) {return p.name
 static bool mapped=false;
 static std::string sysname;
 static std::string mode(){const char* p=getenv("STUB_CASE");return p?p:"missing";}
-extern "C" unsigned __wrap_getuid(){return 0;}
+extern "C" unsigned __wrap_getuid(){return mode()=="shell"?2000:0;}
+static const char* boot_report(const std::string& k){
+ const char* v=nullptr;
+ if(k=="ro.boot.vbmeta.device_state"){
+   v=getenv("FIXTURE_VBMETA");
+   if(!v)v=mode()=="locked"?"locked":"unlocked";
+ }
+ if(k=="ro.boot.verifiedbootstate")v=getenv("FIXTURE_VERIFIED");
+ if(k=="ro.boot.flash.locked")v=getenv("FIXTURE_FLASH");
+ return v&&strcmp(v,"-")?v:nullptr;
+}
+extern "C" const void* __system_property_find(const char* key){return boot_report(key);}
 extern "C" int __system_property_get(const char* key,char* v){
  std::string k=key,s;
  if(k=="ro.bootmode")s=mode()=="android"?"normal":"recovery";
  if(k=="ro.product.model")s=mode()=="model"?"OTHER":"RMX3301";
- if(k=="ro.bionic.arch")s="arm64";
- if(k=="ro.boot.vbmeta.device_state")s=mode()=="locked"?"locked":"unlocked";
- if(k=="ro.boot.dynamic_partitions")s="true";
- if(k=="ro.boot.slot_suffix")s=mode()=="slot"?"_x":mode()=="slot_b"?"_b":"_a";
+ if(k=="ro.product.device")s=mode()=="device"?"other":"RED8ACL1";
+ if(k=="ro.build.version.sdk")s=mode()=="sdk"?"36":"37";
+ if(k=="ro.boot.prjname")s=mode()=="reported"?"216AC":"21631";
+ if(k=="ro.bionic.arch")s=mode()=="arch"?"arm":"arm64";
+ if(const char* report=boot_report(k))s=report;
+ if(k=="ro.boot.dynamic_partitions")s=mode()=="static"?"false":"true";
+ if(k=="ro.boot.slot_suffix")s=mode()=="slot"?"_x":(mode()=="slot_b"||mode()=="reported")?"_b":"_a";
  strcpy(v,s.c_str());return s.size();
 }
 extern "C" int __wrap_open(const char* p,int,...){
@@ -79,7 +95,7 @@ extern "C" char* __wrap_realpath(const char* p,char* out){
 extern "C" int __wrap_lstat(const char* p,struct stat*){
  std::string s=p,m=mode();
  if(m=="errno"){errno=EACCES;return -1;}
- if(mapped||m=="present"||m=="identity"||(m=="partial"&&s.find("system_a")!=s.npos)||
+ if(mapped||m=="present"||m=="reported"||m=="identity"||(m=="partial"&&s.find("system_a")!=s.npos)||
     (m=="other"&&s.find("other_a")!=s.npos))return 0;
  errno=ENOENT;return -1;
 }
@@ -87,7 +103,8 @@ namespace android::fs_mgr {
 std::unique_ptr<LpMetadata> ReadCurrentMetadata(const std::string&){
  if(mode()=="metadata")return nullptr;
  auto p=std::make_unique<LpMetadata>();
- for(const char* n:{"system","product","system_ext","vendor","odm"})p->partitions.push_back({std::string(n)+(mode()=="slot_b"?"_b":"_a")});
+ for(const char* n:{"system","product","system_ext","vendor","odm","vendor_dlkm"})
+   p->partitions.push_back({std::string(n)+((mode()=="slot_b"||mode()=="reported")?"_b":"_a")});
  if(mode()=="disabled")p->partitions[0].attributes=4;
  if(mode()=="other")p->partitions.push_back({"other_a"});
  return p;
@@ -99,13 +116,54 @@ bool CreateLogicalPartitions(const LpMetadata&,const std::string&){
 ''')
         cls.binary = root/'mapper'
         wrap = ['getuid','open','close','pread','read','stat','lstat','realpath']
-        subprocess.run(['g++','-std=c++20','-I'+str(root),
-            str(addon.ROOT/'tools/oem_addons/map_logical.cpp'),str(fixture),
-            *['-Wl,--wrap='+n for n in wrap],'-o',str(cls.binary)],check=True,capture_output=True)
+        cls.legacy = root/'mapper36'
+        for api,binary in [(37,cls.binary),(36,cls.legacy)]:
+            subprocess.run(['g++','-std=c++20','-D__ANDROID_API__='+str(api),'-I'+str(root),
+                str(addon.ROOT/'tools/oem_addons/map_logical.cpp'),str(fixture),
+                *['-Wl,--wrap='+n for n in wrap],'-o',str(binary)],check=True,capture_output=True)
 
     @classmethod
     def tearDownClass(cls):
         cls.work.cleanup()
+
+    def report(self, case, vbmeta='-', verified='orange', flash='-', *, legacy=False):
+        env=dict(os.environ, STUB_CASE=case, FIXTURE_VBMETA=vbmeta,
+                 FIXTURE_VERIFIED=verified, FIXTURE_FLASH=flash)
+        return subprocess.run([str(self.legacy if legacy else self.binary),'--prepare-missing'],
+                              env=env,capture_output=True,text=True,timeout=10)
+
+    def test_issue26_already_mapped_slot_b_and_unmapped_slots(self):
+        for case, calls in [('reported',0),('slot_b',1),('missing',1)]:
+            for flash in ('-', '0'):
+                with self.subTest(case=case, flash=flash):
+                    result = self.report(case,flash=flash)
+                    self.assertEqual(result.returncode,0,result.stderr)
+                    self.assertIn('orange verified boot state',result.stdout)
+                    self.assertEqual(result.stdout.count('MAP_CALL'),calls)
+        old=self.report('reported',legacy=True)
+        self.assertNotEqual(old.returncode,0)
+        self.assertIn('recovery identity',old.stderr)
+        self.assertEqual(self.report('reported','unlocked',legacy=True).returncode,0)
+
+    def test_lock_signal_matrix(self):
+        # A dash models absence. A present empty or malformed signal must refuse.
+        for vbmeta in ('-', 'unlocked', 'locked', '', 'unknown', 'UNLOCKED'):
+            for verified in ('-', 'orange', 'red', 'green', 'yellow', '', 'Orange', 'orange '):
+                for flash in ('-', '0', '1', '', 'false'):
+                    with self.subTest(vbmeta=vbmeta,verified=verified,flash=flash):
+                        result=self.report('missing',vbmeta,verified,flash)
+                        ok=((vbmeta,verified) in {('unlocked','-'),('unlocked','orange'),('-','orange')}
+                            and flash in ('-','0'))
+                        self.assertEqual(result.returncode,0 if ok else 1,result.stderr)
+                        self.assertEqual(result.stdout.count('MAP_CALL'),int(ok))
+
+    def test_orange_still_requires_matching_recovery_and_safe_mappings(self):
+        for case in ('model','arch','device','sdk','shell','android','static','slot','vab',
+                     'shortread','metadata','disabled','partial','identity','errno','other'):
+            with self.subTest(case=case):
+                result=self.report(case)
+                self.assertNotEqual(result.returncode,0)
+                self.assertNotIn('MAP_CALL',result.stdout)
 
     def test_missing_uses_standard_api_once_and_present_is_noop(self):
         for case, count in [('missing',1),('slot_b',1),('present',0)]:

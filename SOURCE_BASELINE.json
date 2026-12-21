@@ -642,7 +642,9 @@
     },
     {
       "path": "tools/oem_addons/map_logical.cpp",
-      "sha256": "ae1998e78e990c162b7fedb70949f169395e7813f2e38da4ec430e4435abcbc2",
+      "sha256": "85c4dee9bcb1d677c6e3c5a4d30da2ba974939fd05bf1dc2734ef58fefe8f232",
+      "imported_sha256": "ae1998e78e990c162b7fedb70949f169395e7813f2e38da4ec430e4435abcbc2",
+      "project_change": "Check the Android 17 GT2 Pro recovery boot state locally when vbmeta.device_state is absent. Reject conflicting reports.",
       "origin_commit": "69bf1cc09e299b1c21558c86aaeb629156d5849c"
     },
     {
@@ -1309,7 +1311,9 @@
     },
     {
       "path": "tools/tests/test_oem_recovery_mapper.py",
-      "sha256": "4f6ab09e83b36d7c013aff198943310760d1d05208141b5180e92f6542f80196",
+      "sha256": "1bf281cd91dbce2d7e32524da21ea5aeca74abb365747c448e6ac28b0b9f4837",
+      "imported_sha256": "4f6ab09e83b36d7c013aff198943310760d1d05208141b5180e92f6542f80196",
+      "project_change": "Exercise the reported slot B case, conflicting boot reports, existing mapping guards and the API 36 control.",
       "origin_commit": "69bf1cc09e299b1c21558c86aaeb629156d5849c"
     },
     {

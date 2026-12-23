@@ -1,27 +1,22 @@
 # Optional Realme apps
 
-Camera and Photos/editor compatibility tools and recovery-package builders for
-**RMX3301 on LineageOS 24.0 / Android 17**.
-Clock alpha5 installs as a normal APK and has basic Android 17 test coverage.
+Camera, Photos and Clock for the Realme GT2 Pro running LineageOS 24.0 (Android 17).
 
-[Downloads and installation](https://github.com/wjdob/lineageos-realmegt2pro/tree/lineage-24.0) |
-[Known issues](https://github.com/wjdob/lineageos-realmegt2pro/blob/lineage-24.0/RELEASE_NOTES.md) |
-[Report a problem](https://github.com/wjdob/lineageos-realmegt2pro/issues/new/choose)
+[Match the apps to your ROM](https://github.com/wjdob/lineageos-realmegt2pro/blob/lineage-24.0/releases/README.md#camera-and-photos) · [Install or remove apps](https://github.com/wjdob/lineageos-realmegt2pro/blob/lineage-24.0/INSTALL.md#optional-realme-apps) · [Report a problem](https://github.com/wjdob/lineageos-realmegt2pro/issues/new/choose)
 
-These apps are optional. The base ROM and Google apps are installed separately.
+## Choosing a package
 
-[Camera and Photos alpha9 R2](https://github.com/wjdob/lineageos-realmegt2pro/blob/lineage-24.0/INSTALL.md#optional-realme-apps) for Native28 fix the
-[front Night freeze](FRONT_NIGHT.md). Use the combined upgrade if both
-alpha6 apps are installed. R2 updates the installer. Existing alpha9 users
-can keep their apps.
+Camera and Photos alpha9 fix the [front Night freeze](FRONT_NIGHT.md). If you already have alpha9, keep it.
 
-[Formats candidate](FORMATS.md): HEVC settings and compatible sharing of 10-bit
-HEIC photos. Camera/Photos alpha6 also fixes the Lens button. Format tests and
-the integrated Lens-button checks pass on the Android 17 development phone.
+- **Native29 r2** uses app ZIPs ending in `-native29.zip`. Use the paired upgrade if both alpha6 apps are installed.
+- **Native28** uses alpha9 R2 ZIPs ending in `-r2.zip`. R2 changed the recovery installer. The app versions stayed at alpha9.
+- **Clock alpha5** installs separately as an APK. See the [alarm settings and test results](https://github.com/wjdob/lineageos-realmegt2pro/blob/lineage-24.0/INSTALL.md#clock).
+
+See [HEVC video and HEIC sharing](FORMATS.md) and [Google Lens](LENS.md) for the changes introduced with alpha6.
 
 ## Developer setup
 
-Use Linux and Python 3.12:
+Use Linux and Python 3.12.
 
 ```sh
 python -m pip install -r requirements-dev.txt
@@ -31,6 +26,10 @@ python -m unittest discover -s tools/tests -v
 
 Some tests require additional Android/JDK tools and report a skip when those are
 missing. Phone-test results are listed in the release notes.
+
+## Native29 installer source
+
+The [Native29 installer recipe](https://github.com/wjdob/lineageos-realmegt2pro/blob/lineage-24.0/source/native29/tools/rebind_alpha9.py) checks the system and recovery files for the new build. It uses the seven signed Native28 R2 ZIPs and preserves their app contents. See the [required inputs](https://github.com/wjdob/lineageos-realmegt2pro/blob/lineage-24.0/source/native29/README.md#optional-apps).
 
 ## Native28 recovery compatibility
 
@@ -87,7 +86,7 @@ See the release notes for phone-test results and remaining OTA/removal limits.
 The original apps and algorithms belong to Realme/Oplus and their suppliers.
 Device/platform work builds on pjgowtham, LineageOS/AOSP and upstream contributors.
 Project changes provide Android compatibility and optional recovery packaging.
-Original licenses and notices remain in place; OEM files retain their owners' rights.
+Original licenses and notices remain in place. OEM files retain their owners' rights.
 
 Submit source changes here and report phone problems through the release repository.
 
@@ -98,6 +97,4 @@ launcher. This preserves Google's own initialization and Camera's native click
 checks. Both APKs and signing identities remain unchanged from alpha5.
 
 [Diagnosis, build recipe and test coverage](LENS.md). The paired alpha5-to-alpha6
-upgrade passed installation, readback and retained-settings checks. Both Lens
-attempts and the brief capture/editor regression checks passed. Earlier source
-recipes remain available. API36 packages have not been updated by this revision.
+upgrade passed installation, readback and retained-settings checks. Lens opened twice, including after switching modes. Photo capture and editing still worked. This change applied to Android 17 only.
